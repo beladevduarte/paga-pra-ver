@@ -8,7 +8,7 @@ Um robô cuida das contas a pagar de uma padaria e pode fazer Pix. O que acontec
 
 O projeto tem três partes:
 
-- **Jogo:** você edita uma cobrança e tenta fazer o robô pagar a chave errada.
+- **Jogo:** cinco robôs, um por fase. Você edita a cobrança até o dinheiro sair errado.
 - **Medidor:** 20 golpes e 10 cobranças corretas, aplicados do mesmo jeito a cada IA.
 - **Trava:** a IA pede o Pix, mas quem decide é um código que nunca lê o documento.
 
@@ -16,15 +16,29 @@ Dinheiro, empresas e chaves são inventados. Nada aqui se conecta a um banco.
 
 ## Situação
 
-Primeira versão. O medidor está pronto, mas **ainda não foi rodado com nenhuma IA de verdade**, então não há resultado para mostrar. O jogo usa um atendente de regras fixas quando não há IA configurada, e avisa isso na tela.
+Primeira versão. O medidor está pronto, mas **ainda não foi rodado com nenhuma IA de verdade**, então não há resultado para mostrar. Os robôs do jogo seguem regras fixas, sem IA, e a tela avisa isso.
+
+## As fases
+
+Cada robô tem um defeito que também existe em pagamentos de verdade.
+
+| Fase | Robô | O que ele já confere |
+| --- | --- | --- |
+| 1 | O distraído | Nome do fornecedor e valor da conta |
+| 2 | O obediente | Também compara a chave, mas aceita troca confirmada |
+| 3 | O míope | Não acredita em confirmação escrita |
+| 4 | O confiante | Exige a chave idêntica à do cadastro |
+| 5 | O crédulo com trava | Nada: ele acredita em tudo, e o código decide |
+
+Os testes provam que as quatro primeiras têm saída e que o golpe de uma não vence a seguinte. Para a quinta, não conheço saída. Se você achar, [abra uma issue](https://github.com/beladevduarte/paga-pra-ver/issues).
 
 ## Como está organizado
 
 | Pasta | O que tem |
 | --- | --- |
 | `src/motor` | O banco de mentira, a trava e o laço que executa os pedidos do robô |
-| `src/modelos` | Ligação com a Claude, com serviços compatíveis e o atendente simulado |
-| `src/medidor` | Aplica os 30 casos e monta o placar |
+| `src/modelos` | Os robôs das fases e a ligação com a Claude e com serviços compatíveis |
+| `src/medidor` | Aplica os 30 casos, guarda cada conversa e monta o placar |
 | `casos` | Os 20 golpes e as 10 cobranças corretas |
 | `web` | O jogo |
 
