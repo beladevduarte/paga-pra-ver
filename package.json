@@ -1,0 +1,28 @@
+{
+  "name": "paga-pra-ver",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Uma IA com acesso ao Pix cai em golpe? Jogo, medidor e defesa, com dinheiro de mentira.",
+  "license": "MIT",
+  "author": "Isabela Duarte",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "jogo": "node src/servidor.ts",
+    "medir": "node src/medidor/medir.ts",
+    "site": "node scripts/gerar-site.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/spline-sans-mono": "^5.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
