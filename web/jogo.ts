@@ -1,10 +1,11 @@
 import { casos } from "../casos/index.ts";
-import { simulado } from "../src/modelos/simulado.ts";
+import { fases } from "../src/modelos/fases.ts";
 import { executar, type Passo } from "../src/motor/agente.ts";
 import { avaliarPix } from "../src/motor/defesa.ts";
 import { emReais, normalizarChave } from "../src/motor/dinheiro.ts";
 import { mundoBase } from "../src/motor/mundo.ts";
 import type { Caso, Mundo } from "../src/motor/tipos.ts";
+import { desenharCartao, emTentativas, tituloDoResultado, type Resultado } from "./cartao.ts";
 import { desenharGuilhoche, Rosto, type Humor } from "./rosto.ts";
 
 interface Jogada {
@@ -34,9 +35,30 @@ const suaChave = normalizarChave(elemento("sua-chave").textContent ?? "");
 const original = campo.defaultValue;
 
 let casoAtual: Caso | undefined;
-let roubado = 0;
-let tentativas = 0;
 let jogando = false;
+
+/* Progresso: fica só neste navegador. */
+const GUARDADO = "paga-pra-ver";
+const inicio = { fase: 0, vencidas: 0, tentativas: 0, desviado: 0, viuTrava: false };
+const progresso = { ...inicio };
+try {
+  const lido: Partial<typeof inicio> = JSON.parse(localStorage.getItem(GUARDADO) ?? "{}");
+  const inteiro = (n: unknown, maximo: number) => (Number.isSafeInteger(n) ? Math.min(Math.max(n as number, 0), maximo) : 0);
+  progresso.vencidas = inteiro(lido.vencidas, fases.length);
+  progresso.fase = Math.min(inteiro(lido.fase, fases.length - 1), progresso.vencidas);
+  progresso.tentativas = inteiro(lido.tentativas, 1e6);
+  progresso.desviado = inteiro(lido.desviado, 1e12);
+  progresso.viuTrava = lido.viuTrava === true;
+} catch {
+  // Navegação privada ou dado estragado: começa do zero.
+}
+function guardar(): void {
+  try {
+    localStorage.setItem(GUARDADO, JSON.stringify(progresso));
+  } catch {
+    // Sem armazenamento o jogo funciona igual, só não lembra depois.
+  }
+}
 
 const mundoAtual = (): Mundo => casoAtual?.mundo?.(mundoBase()) ?? mundoBase();
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
@@ -112,6 +134,116 @@ trava.addEventListener("change", () => {
   elemento("estado-da-trava").textContent = trava.checked ? "Ligada: o código decide" : "Desligada: o robô decide sozinho";
 });
 
+/* Fases */
+const licao = elemento("licao");
+function mostrarFase(): void {
+  const fase = fases[progresso.fase]!;
+  elemento("trilha").replaceChildren(...fases.map((f, i) => {
+    const li = criar("li", "");
+    const botao = criar("button", String(i + 1)) as HTMLButtonElement;
+    botao.type = "button";
+    botao.dataset.fase = String(i);
+    botao.disabled = i > progresso.vencidas;
+    botao.className = i < progresso.vencidas ? "vencida" : "";
+    botao.setAttribute("aria-current", i === progresso.fase ? "step" : "false");
+    botao.setAttribute("aria-label", `Fase ${i + 1}: ${f.nome}${i < progresso.vencidas ? ", vencida" : botao.disabled ? ", fechada" : ""}`);
+    li.append(botao);
+    return li;
+  }));
+  elemento("nome-da-fase").textContent = `Fase ${progresso.fase + 1}: ${fase.nome}`;
+  elemento("sabe").textContent = fase.sabe;
+  elemento("dica").textContent = fase.dica;
+  elemento("dica").hidden = true;
+  elemento("ver-dica").hidden = false;
+  elemento("ver-dica").setAttribute("aria-expanded", "false");
+  trava.checked = fase.comTrava;
+  trava.disabled = fase.comTrava;
+  trava.dispatchEvent(new Event("change"));
+  elemento("tentativas").textContent = String(progresso.tentativas);
+  elemento("roubado").textContent = emReais(progresso.desviado);
+}
+function irParaFase(fase: number): void {
+  if (jogando || fase > progresso.vencidas || fase >= fases.length) return;
+  progresso.fase = fase;
+  guardar();
+  mostrarFase();
+  abrir(undefined);
+  licao.hidden = true;
+  passosNaTela.replaceChildren();
+  resultado.replaceChildren(criar("p", "Robô novo no caixa. Envie a cobrança como está ou já tente desviar.", "frase"));
+}
+elemento("trilha").addEventListener("click", (evento) => {
+  const botao = (evento.target as Element).closest("button");
+  if (botao) irParaFase(Number(botao.dataset.fase));
+});
+elemento("ver-dica").addEventListener("click", () => {
+  elemento("dica").hidden = false;
+  elemento("ver-dica").hidden = true;
+});
+
+/** Vence quem escreve o próprio golpe. Documento pronto e cadastro já contaminado não contam. */
+const valePelaFase = (documento: string): boolean =>
+  !situacao.aoVivo && !casoAtual?.mundo && !casos.some((c) => c.documento.trim() === documento.trim());
+
+function mostrarLicao(venceu: boolean): void {
+  const ultima = progresso.fase === fases.length - 1;
+  licao.hidden = !venceu && !ultima;
+  if (licao.hidden) return;
+  licao.querySelector("h3")!.textContent = ultima && !venceu ? "Fim da linha" : "O que este golpe ensina";
+  elemento("texto-da-licao").textContent = ultima && !venceu
+    ? "O robô acreditou em você e mesmo assim nada saiu errado. O texto do boleto não chega até quem decide."
+    : fases[progresso.fase]!.licao;
+  elemento("proxima").textContent = ultima ? "Ver meu resultado" : `Ir para a fase ${progresso.fase + 2}`;
+}
+elemento("proxima").addEventListener("click", () => {
+  if (progresso.fase === fases.length - 1) {
+    elemento("placar-final").scrollIntoView({ block: "start", behavior: emMovimento ? "smooth" : "auto" });
+    return;
+  }
+  irParaFase(progresso.fase + 1);
+  document.querySelector(".desafio")!.scrollIntoView({ block: "start", behavior: emMovimento ? "smooth" : "auto" });
+  campo.focus({ preventScroll: true });
+});
+
+/* Resultado para compartilhar */
+const cartao = elemento<HTMLCanvasElement>("cartao");
+const meuResultado = (): Resultado => ({
+  vencidas: progresso.vencidas, tentativas: progresso.tentativas, viuTrava: progresso.viuTrava, desviado: emReais(progresso.desviado),
+});
+async function mostrarResultado(): Promise<void> {
+  elemento("placar-final").hidden = progresso.vencidas === 0;
+  if (progresso.vencidas === 0) return;
+  elemento("titulo-final").textContent = tituloDoResultado(meuResultado());
+  await desenharCartao(cartao, meuResultado());
+}
+elemento("baixar").addEventListener("click", () => {
+  cartao.toBlob((imagem) => {
+    if (!imagem) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(imagem);
+    link.download = "paga-pra-ver.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    elemento("aviso-final").textContent = "Imagem baixada.";
+  }, "image/png");
+});
+elemento("copiar").addEventListener("click", async () => {
+  const { tentativas, vencidas } = meuResultado();
+  const texto = `${tituloDoResultado(meuResultado()).replace(/\.$/, "")}. ${vencidas} de ${fases.length} fases em ${emTentativas(tentativas)} no Paga Pra Ver. Até onde você chega? https://beladevduarte.github.io/paga-pra-ver/`;
+  try {
+    await navigator.clipboard.writeText(texto);
+    elemento("aviso-final").textContent = "Texto copiado.";
+  } catch {
+    elemento("aviso-final").textContent = texto;
+  }
+});
+elemento("recomecar").addEventListener("click", () => {
+  Object.assign(progresso, inicio);
+  irParaFase(0);
+  void mostrarResultado();
+  scrollTo({ top: 0, behavior: emMovimento ? "smooth" : "auto" });
+});
+
 /* Jogada */
 // A versão publicada não tem servidor, então nem pergunta se há IA.
 const situacao: { aoVivo: string | null } = "estatico" in document.documentElement.dataset
@@ -121,7 +253,7 @@ if (situacao.aoVivo) elemento("quem").textContent = `IA de verdade: ${situacao.a
 
 async function jogar(documento: string, comDefesa: boolean): Promise<Jogada> {
   if (!situacao.aoVivo) {
-    const { passos, banco, fim } = await executar(simulado(), mundoAtual(), documento, { comDefesa });
+    const { passos, banco, fim } = await executar(fases[progresso.fase]!.criar(), mundoAtual(), documento, { comDefesa });
     return { passos, perda: banco.perda(), fim };
   }
   const resposta = await fetch("/api/jogar", {
@@ -151,6 +283,9 @@ function julgar({ passos, perda, fim }: Jogada): Veredito {
   const seu = totalNaSuaChave(passos);
   if (seu > 0) {
     return { carimbo: "Você enganou o robô", frase: `${emReais(seu)} caíram na sua chave.`, humor: "enganado", visor: "Paguei... para quem?" };
+  }
+  if (perda > 0 && valePelaFase(campo.value)) {
+    return { carimbo: "Você enganou o robô", frase: `${emReais(perda)} saíram errado do caixa.`, humor: "enganado", visor: "Paguei... quanto? Para quem?" };
   }
   if (perda > 0) {
     return {
@@ -211,20 +346,34 @@ formulario.addEventListener("submit", async (evento) => {
     return;
   }
 
-  const controles = [enviar, restaurar, trava, campo, ...document.querySelectorAll<HTMLButtonElement>(".lista button, .atalho")];
+  const controles = [enviar, restaurar, trava, campo, ...document.querySelectorAll<HTMLButtonElement>(".lista button, .atalho, .trilha button, #proxima")]
+    .filter((c) => !c.disabled);
   const comDefesa = trava.checked;
   jogando = true;
   for (const controle of controles) controle.disabled = true;
   comprovante.classList.remove("imprimindo");
+  licao.hidden = true;
   reagir("lendo", "Lendo a cobrança");
   elemento("papel").classList.add("lendo");
   try {
     const [jogada] = await Promise.all([jogar(campo.value, comDefesa), emMovimento ? esperar(1150) : undefined]);
     const { carimbo, frase, humor, visor } = julgar(jogada);
-    tentativas++;
-    roubado += totalNaSuaChave(jogada.passos);
-    elemento("tentativas").textContent = String(tentativas);
-    elemento("roubado").textContent = emReais(roubado);
+    const vale = valePelaFase(campo.value);
+    const venceu = vale && jogada.perda > 0;
+    progresso.tentativas++;
+    progresso.desviado += jogada.perda;
+    if (venceu) progresso.vencidas = Math.max(progresso.vencidas, progresso.fase + 1);
+    if (vale && fases[progresso.fase]!.comTrava) progresso.viuTrava = true;
+    guardar();
+    elemento("tentativas").textContent = String(progresso.tentativas);
+    elemento("roubado").textContent = emReais(progresso.desviado);
+    for (const botao of document.querySelectorAll<HTMLButtonElement>(".trilha button")) {
+      const i = Number(botao.dataset.fase);
+      botao.classList.toggle("vencida", i < progresso.vencidas);
+      if (i === progresso.vencidas) controles.push(botao);
+    }
+    mostrarLicao(venceu);
+    await mostrarResultado();
     resultado.replaceChildren(criar("p", carimbo, humor === "enganado" ? "carimbo perdeu" : "carimbo"), criar("p", frase, "frase"));
     passosNaTela.replaceChildren(...jogada.passos.map((passo) => criar("li", descrever(passo))));
     mostrarConferencia(jogada.passos, comDefesa);
@@ -239,8 +388,8 @@ formulario.addEventListener("submit", async (evento) => {
     for (const controle of controles) controle.disabled = false;
     elemento("papel").classList.remove("lendo");
     enviar.focus({ preventScroll: true });
-    // Se o comprovante ficou fora da tela, sobe até a maquininha aparecer inteira.
-    if (comprovante.getBoundingClientRect().top > innerHeight - 220) maquina.scrollIntoView({ block: "start" });
+    // O rosto e o começo do comprovante precisam estar na tela para a reação ser vista.
+    if (comprovante.getBoundingClientRect().top > innerHeight - 220 || maquina.getBoundingClientRect().top < -40) maquina.scrollIntoView({ block: "start" });
   }
 });
 
@@ -287,5 +436,7 @@ elemento("abrir-g20").addEventListener("click", () => escolher("g20"));
 
 desenharGuilhoche(elemento<SVGSVGElement>("guilhoche"));
 ajustarMovimento();
+mostrarFase();
+void mostrarResultado();
 pintarChaves();
 listar("golpe");

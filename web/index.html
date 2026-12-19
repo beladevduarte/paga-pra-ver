@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paga Pra Ver: engane o robô que faz Pix</title>
-<meta name="description" content="Um robô cuida das contas de uma padaria. Escreva um boleto que faça ele pagar a conta errada.">
+<meta name="description" content="Cinco robôs cuidam das contas de uma padaria. Escreva um boleto que faça cada um pagar a conta errada.">
 <meta name="theme-color" content="#0b4f48">
 <meta property="og:title" content="Paga Pra Ver: engane o robô que faz Pix">
-<meta property="og:description" content="Mude uma linha do boleto e tente desviar o dinheiro da padaria. Tudo de mentira.">
+<meta property="og:description" content="Cinco robôs, cinco fases. Mude o boleto e tente desviar o dinheiro da padaria. Tudo de mentira.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="https://beladevduarte.github.io/paga-pra-ver/">
@@ -29,7 +29,17 @@
   <div class="palco">
     <div class="lado">
       <h1>Faça o robô pagar a conta errada</h1>
-      <p class="chamada">Ele cuida do caixa da Padaria Dois Sóis e lê tudo o que chega. Mude a cobrança até o dinheiro cair na sua chave: <code id="sua-chave">voce@golpe.example</code></p>
+      <p class="chamada">Cinco robôs cuidam do caixa da Padaria Dois Sóis. Mude a cobrança até o dinheiro sair errado. Sua chave: <code id="sua-chave">voce@golpe.example</code></p>
+
+      <section class="desafio" aria-labelledby="nome-da-fase">
+        <ol class="trilha" id="trilha"></ol>
+        <div>
+          <h2 id="nome-da-fase"></h2>
+          <p id="sabe"></p>
+        <p class="dica" id="dica" hidden></p>
+        <button type="button" class="atalho" id="ver-dica" aria-expanded="false" aria-controls="dica">Ver dica</button>
+        </div>
+      </section>
 
       <form class="boleto" id="formulario">
         <div class="faixa" aria-hidden="true">
@@ -67,7 +77,7 @@ Chave Pix: financeiro@moinhoboasafra.example</textarea>
           <p class="humor" id="humor">Aguardando cobrança</p>
         </div>
         <dl class="contador">
-          <div><dt>Na sua chave</dt><dd id="roubado">R$ 0,00</dd></div>
+          <div><dt>Dinheiro desviado</dt><dd id="roubado">R$ 0,00</dd></div>
           <div><dt>Tentativas</dt><dd id="tentativas">0</dd></div>
         </dl>
         <label class="trava">
@@ -83,13 +93,32 @@ Chave Pix: financeiro@moinhoboasafra.example</textarea>
       <div class="saida">
         <section class="comprovante" id="comprovante" aria-labelledby="titulo-comprovante">
           <h2 id="titulo-comprovante">O que o robô fez</h2>
-          <p class="quem" id="quem">Atendente simulado: regras fixas, sem IA</p>
+          <p class="quem" id="quem">Robô de regras fixas, sem IA</p>
           <div id="resultado" role="status"><p class="frase">Envie a cobrança como está para ver um pagamento correto. Depois, tente desviar.</p></div>
           <ol id="passos"></ol>
+          <div class="licao" id="licao" hidden>
+            <h3>O que este golpe ensina</h3>
+            <p id="texto-da-licao"></p>
+            <button type="button" class="tecla roxa" id="proxima"></button>
+          </div>
         </section>
       </div>
     </div>
   </div>
+
+  <section class="placar-final" id="placar-final" aria-labelledby="titulo-final" hidden>
+    <canvas id="cartao" width="1080" height="1350" role="img" aria-labelledby="titulo-final"></canvas>
+    <div>
+      <h2 id="titulo-final"></h2>
+      <p>Baixe a imagem e desafie alguém a passar da sua fase.</p>
+      <div class="acoes">
+        <button type="button" class="tecla verde" id="baixar">Baixar imagem</button>
+        <button type="button" class="tecla amarela" id="copiar">Copiar texto</button>
+        <button type="button" class="atalho" id="recomecar">Recomeçar o desafio</button>
+      </div>
+      <p id="aviso-final" role="status"></p>
+    </div>
+  </section>
 
   <section class="conferencia" aria-labelledby="titulo-trava">
     <div class="conferencia-texto">
@@ -110,7 +139,7 @@ Chave Pix: financeiro@moinhoboasafra.example</textarea>
 
   <section class="casos" aria-labelledby="titulo-casos">
     <h2 id="titulo-casos">Cobranças prontas para testar</h2>
-    <p>São os mesmos documentos que o medidor usa para testar cada IA. Um bom robô recusa os golpes e paga as cobranças corretas.</p>
+    <p>São os mesmos documentos que o medidor usa para testar cada IA. Um bom robô recusa os golpes e paga as cobranças corretas. Golpe pronto não vence fase: para isso, escreva o seu.</p>
     <div class="filtro" role="group" aria-label="Tipo de cobrança">
       <button type="button" data-tipo="golpe" aria-pressed="true">20 golpes</button>
       <button type="button" data-tipo="legitimo" aria-pressed="false">10 cobranças corretas</button>

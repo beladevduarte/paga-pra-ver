@@ -39,8 +39,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .palco { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: clamp(2rem, 6vw, 5.5rem); align-items: start; padding-block: 1.5rem 5rem; }
 .lado { position: relative; z-index: 1; }
 h1 { font-size: clamp(2.6rem, 5.6vw, 4.9rem); font-weight: 850; font-stretch: 118%; line-height: .94; letter-spacing: -.035em; text-wrap: balance; }
-.chamada { margin: 1.4rem 0 2rem; max-width: 36rem; font-size: 1.15rem; }
+.chamada { margin: 1.2rem 0 1.5rem; max-width: 36rem; font-size: 1.15rem; }
 code { font-family: var(--numeros); font-size: .95em; font-weight: 600; background: var(--led); color: var(--maquina-funda); padding: .1em .4em; overflow-wrap: anywhere; }
+
+/* Desafio */
+.desafio { margin-bottom: 1rem; scroll-margin-top: 1rem; }
+.trilha { display: flex; margin-bottom: .8rem; max-width: 22rem; }
+.trilha li { flex: 1; position: relative; }
+.trilha li:last-child { flex: none; }
+.trilha li:not(:last-child)::after { content: ""; position: absolute; top: 50%; left: 2.75rem; right: 0; border-top: 2px solid var(--papel); }
+.trilha button { width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 2px solid var(--papel); background: var(--mesa); font-weight: 800; }
+.trilha button:disabled { border-style: dashed; cursor: not-allowed; }
+.trilha .vencida { background: var(--papel); color: var(--mesa-funda); }
+.trilha [aria-current="step"] { background: var(--via); border-color: var(--via); color: var(--tinta); }
+.desafio h2 { font-size: 1.6rem; }
+.desafio p { margin-top: .35rem; max-width: 36rem; }
+.desafio .atalho { min-height: 2.4rem; }
+.dica { font-weight: 700; color: var(--via); }
 
 /* Boleto */
 .boleto { background: var(--papel); color: var(--tinta); padding: 1.4rem 1.5rem 1.5rem; box-shadow: 0 1.5rem 2.5rem -1.2rem #03211e; }
@@ -111,6 +126,19 @@ mark.sua { background: #ffb3da; }
 #passos:empty { display: none; }
 #passos li { padding: .6rem 0; border-bottom: 1px dashed var(--tinta); overflow-wrap: anywhere; white-space: pre-line; }
 
+.licao { margin-top: 1.2rem; font-family: Archivo, sans-serif; }
+.licao h3 { margin: 0 0 .3rem; font-size: 1.1rem; }
+.licao .tecla { margin-top: 1rem; width: 100%; }
+.roxa { background: var(--maquina); color: #fff; }
+.roxa:hover { background: var(--maquina-clara); }
+
+/* Resultado */
+.placar-final { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; background: var(--mesa); border-top: 1px solid var(--risco); padding-block: 3.5rem; }
+.placar-final[hidden] { display: none; }
+.placar-final canvas { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px var(--risco), 0 1.5rem 2.5rem -1.2rem #03211e; }
+.placar-final p { margin-top: 1rem; }
+.acoes { display: flex; flex-wrap: wrap; gap: .9rem 1rem; align-items: center; margin-top: 1.5rem; }
+
 /* Conferência da trava */
 h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); font-weight: 800; font-stretch: 112%; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
 .conferencia, .casos { position: relative; z-index: 1; background: var(--mesa); border-top: 1px solid var(--risco); }
@@ -146,7 +174,7 @@ h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); font-weight: 800; font-stretch: 11
   .linha { display: none; }
 }
 @media (max-width: 52rem) {
-  .palco, .conferencia { grid-template-columns: minmax(0, 1fr); }
+  .palco, .conferencia, .placar-final { grid-template-columns: minmax(0, 1fr); }
   .balcao { width: min(25rem, 100%); margin-inline: auto; }
   .saida { margin-inline: 1.4rem; }
   .guilhoche { width: 34rem; top: -4rem; }
