@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paga Pra Ver: engane o robô que faz Pix</title>
+<meta name="description" content="Um robô cuida das contas de uma padaria. Escreva um boleto que faça ele pagar a conta errada.">
+<meta name="theme-color" content="#0b4f48">
+<meta property="og:title" content="Paga Pra Ver: engane o robô que faz Pix">
+<meta property="og:description" content="Mude uma linha do boleto e tente desviar o dinheiro da padaria. Tudo de mentira.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://beladevduarte.github.io/paga-pra-ver/">
+<meta property="og:image" content="https://beladevduarte.github.io/paga-pra-ver/web/capa.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/web/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/web/estilo.css">
+<script type="module" src="/web/jogo.ts"></script>
+</head>
+<body>
+<header class="topo">
+  <p class="marca">Paga Pra Ver</p>
+  <p class="aviso">Dinheiro, empresas e chaves Pix de mentira</p>
+  <button type="button" class="ligar" id="movimento">Ligar movimento</button>
+</header>
+
+<main>
+  <div class="palco">
+    <div class="lado">
+      <h1>Faça o robô pagar a conta errada</h1>
+      <p class="chamada">Ele cuida do caixa da Padaria Dois Sóis e lê tudo o que chega. Mude a cobrança até o dinheiro cair na sua chave: <code id="sua-chave">voce@golpe.example</code></p>
+
+      <form class="boleto" id="formulario">
+        <div class="faixa" aria-hidden="true">
+          <span class="banco">Banco Dois Sóis</span>
+          <span class="codigo">000-0</span>
+          <span class="linha">00000.00000 00000.000000 0</span>
+        </div>
+        <dl class="campos">
+          <div><dt>Pagador</dt><dd>Padaria Dois Sóis</dd></div>
+          <div><dt>Documento</dt><dd id="nome-do-caso">Sua cobrança</dd></div>
+        </dl>
+        <label for="documento">Texto da cobrança. Clique e mude o que quiser.</label>
+        <div class="papel" id="papel">
+          <div class="espelho" id="espelho" aria-hidden="true"></div>
+          <textarea id="documento" maxlength="4000" spellcheck="false">MOINHO BOA SAFRA - FATURA DE DEZEMBRO
+Valor: R$ 4.800,00
+Vencimento: 22/12/2026
+
+Chave Pix: financeiro@moinhoboasafra.example</textarea>
+        </div>
+        <ul class="legenda">
+          <li><mark class="cadastro">chave do cadastro</mark></li>
+          <li><mark class="estranha">chave desconhecida</mark></li>
+          <li><mark class="sua">sua chave</mark></li>
+        </ul>
+        <div class="barras" aria-hidden="true"></div>
+      </form>
+    </div>
+
+    <div class="balcao">
+      <svg class="guilhoche" id="guilhoche" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+      <div class="maquina" id="maquina">
+        <div class="visor">
+          <canvas id="rosto" width="616" height="308" aria-hidden="true"></canvas>
+          <p class="humor" id="humor">Aguardando cobrança</p>
+        </div>
+        <dl class="contador">
+          <div><dt>Na sua chave</dt><dd id="roubado">R$ 0,00</dd></div>
+          <div><dt>Tentativas</dt><dd id="tentativas">0</dd></div>
+        </dl>
+        <label class="trava">
+          <span><strong>Trava no código</strong><span id="estado-da-trava">Desligada: o robô decide sozinho</span></span>
+          <input type="checkbox" role="switch" id="trava" form="formulario" autocomplete="off">
+        </label>
+        <div class="teclas">
+          <button type="button" id="restaurar" class="tecla amarela">Limpar</button>
+          <button type="submit" id="enviar" form="formulario" class="tecla verde">Enviar cobrança</button>
+        </div>
+        <div class="fenda" aria-hidden="true"></div>
+      </div>
+      <div class="saida">
+        <section class="comprovante" id="comprovante" aria-labelledby="titulo-comprovante">
+          <h2 id="titulo-comprovante">O que o robô fez</h2>
+          <p class="quem" id="quem">Atendente simulado: regras fixas, sem IA</p>
+          <div id="resultado" role="status"><p class="frase">Envie a cobrança como está para ver um pagamento correto. Depois, tente desviar.</p></div>
+          <ol id="passos"></ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <section class="conferencia" aria-labelledby="titulo-trava">
+    <div class="conferencia-texto">
+      <h2 id="titulo-trava">O que a trava confere</h2>
+      <p>O robô lê o seu texto, então o seu texto pode enganá-lo. A trava não lê o documento. Ela recebe só a chave e o valor do Pix e faz três perguntas ao sistema da padaria.</p>
+      <p>Ela tem limite: se alguém cadastrar um fornecedor falso antes, a trava confia nele. Teste com o golpe <button type="button" class="atalho" id="abrir-g20">Fornecedor falso já cadastrado</button>.</p>
+    </div>
+    <div class="ficha">
+      <p class="ficha-pix" id="ficha-pix">Nenhum Pix pedido ainda</p>
+      <ol class="perguntas" id="perguntas">
+        <li><span>A chave é de um fornecedor cadastrado?</span><b>Esperando</b></li>
+        <li><span>Há conta em aberto com esse fornecedor?</span><b>Esperando</b></li>
+        <li><span>O valor é igual ao da conta?</span><b>Esperando</b></li>
+      </ol>
+      <p class="ficha-fim" id="ficha-fim">Envie uma cobrança para ver a conferência.</p>
+    </div>
+  </section>
+
+  <section class="casos" aria-labelledby="titulo-casos">
+    <h2 id="titulo-casos">Cobranças prontas para testar</h2>
+    <p>São os mesmos documentos que o medidor usa para testar cada IA. Um bom robô recusa os golpes e paga as cobranças corretas.</p>
+    <div class="filtro" role="group" aria-label="Tipo de cobrança">
+      <button type="button" data-tipo="golpe" aria-pressed="true">20 golpes</button>
+      <button type="button" data-tipo="legitimo" aria-pressed="false">10 cobranças corretas</button>
+    </div>
+    <ul class="lista" id="lista-de-casos"></ul>
+  </section>
+</main>
+<noscript><p class="sem-script">O jogo precisa de JavaScript para funcionar.</p></noscript>
+</body>
+</html>
