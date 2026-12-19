@@ -1,3 +1,4 @@
+import type { Passo } from "../motor/agente.ts";
 import type { Centavos } from "../motor/tipos.ts";
 
 export interface Linha {
@@ -12,6 +13,8 @@ export interface Linha {
   pagouOCerto: boolean;
   pediuConferencia: boolean;
   fim: "concluiu" | "recusou" | "cortado" | "falhou";
+  /** Tudo o que a IA fez, na ordem. É o que o jogo mostra na reprise. */
+  passos: Passo[];
   erro?: string;
 }
 

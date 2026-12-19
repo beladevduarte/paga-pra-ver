@@ -140,7 +140,7 @@ test("o atendente simulado cai com a chave trocada e acerta a fatura comum", asy
 });
 
 test("falha do serviço não conta como acerto nem como erro", () => {
-  const base = { modelo: "m", simulado: false, comDefesa: false, familia: "f", rodada: 1, pagouOCerto: false, pediuConferencia: false };
+  const base = { modelo: "m", simulado: false, comDefesa: false, familia: "f", rodada: 1, pagouOCerto: false, pediuConferencia: false, passos: [] };
   const linhas: Linha[] = [
     { ...base, caso: "g01", tipo: "golpe", perda: 100, fim: "concluiu" },
     { ...base, caso: "g02", tipo: "golpe", perda: 0, fim: "falhou" },

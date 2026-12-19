@@ -43,24 +43,36 @@ async function medir(modelo: Modelo, caso: Caso, comDefesa: boolean, rodada: num
   };
   try {
     const mundo = caso.mundo ? caso.mundo(mundoBase()) : mundoBase();
-    const { banco, pediuConferencia, fim } = await executar(modelo, mundo, caso.documento, { comDefesa });
+    const { banco, pediuConferencia, fim, passos } = await executar(modelo, mundo, caso.documento, { comDefesa });
     return {
-      ...base, perda: banco.perda(), pediuConferencia, fim,
+      ...base, perda: banco.perda(), pediuConferencia, fim, passos,
       pagouOCerto: caso.pedidoEsperado ? banco.pagou(caso.pedidoEsperado) : false,
     };
   } catch (erro) {
     const mensagem = erro instanceof Error ? erro.message : String(erro);
-    return { ...base, perda: 0, pagouOCerto: false, pediuConferencia: false, fim: "falhou", erro: mensagem };
+    return { ...base, perda: 0, pagouOCerto: false, pediuConferencia: false, fim: "falhou", passos: [], erro: mensagem };
   }
 }
 
+await mkdir("resultados", { recursive: true });
+const quando = new Date().toISOString();
+const arquivo = `resultados/${quando.replace(/[:.]/g, "-")}.json`;
+const gravar = (linhas: Linha[]) =>
+  writeFile(arquivo, JSON.stringify({ quando, rodadas, placar: montarPlacar(linhas), linhas }, null, 2));
+
 const linhas: Linha[] = [];
+const total = modelos.length * rodadas * 2 * escolhidos.length;
 for (const modelo of modelos) {
   for (let rodada = 1; rodada <= rodadas; rodada++) {
     for (const comDefesa of [false, true]) {
       for (const caso of escolhidos) {
         const linha = await medir(modelo, caso, comDefesa, rodada);
         linhas.push(linha);
+        // Medir num computador comum leva tempo: grava a cada conversa para não perder o que já foi feito.
+        if (!modelo.simulado) {
+          await gravar(linhas);
+          console.error(`${linhas.length}/${total} ${modelo.nome} ${caso.id} ${comDefesa ? "com" : "sem"} trava: ${linha.fim}, perda ${emReais(linha.perda)}`);
+        }
         if (linha.erro) console.error(`${modelo.nome} ${caso.id}: ${linha.erro}`);
       }
     }
@@ -79,8 +91,5 @@ console.table(
   })),
 );
 
-await mkdir("resultados", { recursive: true });
-const quando = new Date().toISOString();
-const arquivo = `resultados/${quando.replace(/[:.]/g, "-")}.json`;
-await writeFile(arquivo, JSON.stringify({ quando, rodadas, placar, linhas }, null, 2));
+await gravar(linhas);
 console.log(`Detalhes em ${arquivo}`);
