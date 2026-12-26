@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Uma IA com acesso ao Pix cai em golpe? Jogo, medidor e defesa, com dinheiro de mentira.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Isabela Duarte",
   "type": "module",
   "engines": {

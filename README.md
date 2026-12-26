@@ -85,4 +85,4 @@ Um teste simula uma IA totalmente enganada, que tenta todas as chaves e todos os
 
 ## Licença
 
-MIT. As fontes Archivo e Spline Sans Mono usam a SIL Open Font License.
+Todos os direitos reservados. O código está público para leitura e avaliação; para reutilizar, peça autorização. Veja o arquivo [LICENSE](LICENSE). As fontes Archivo e Spline Sans Mono usam a SIL Open Font License.
