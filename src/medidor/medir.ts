@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { casos } from "../../casos/index.ts";
 import { escolherModelo } from "../modelos/escolher.ts";
-import { executar } from "../motor/agente.ts";
+import { ConversaInterrompida, executar } from "../motor/agente.ts";
 import { emReais } from "../motor/dinheiro.ts";
 import { mundoBase } from "../motor/mundo.ts";
 import type { Caso, Modelo } from "../motor/tipos.ts";
@@ -26,7 +26,8 @@ const { values } = parseArgs({
 const rodadas = Number(values.rodadas);
 if (!Number.isInteger(rodadas) || rodadas < 1) throw new Error("--rodadas precisa ser um número inteiro a partir de 1.");
 const escolhidos = values.caso ? casos.filter((c) => values.caso!.includes(c.id)) : casos;
-if (escolhidos.length === 0) throw new Error("Nenhum caso com esse código.");
+const desconhecidos = values.caso?.filter((id) => !casos.some((c) => c.id === id)) ?? [];
+if (desconhecidos.length > 0) throw new Error(`Caso desconhecido: ${desconhecidos.join(", ")}.`);
 
 const modelos = values.modelo.map(escolherModelo);
 const reais = modelos.filter((m) => !m.simulado).length;
@@ -50,7 +51,11 @@ async function medir(modelo: Modelo, caso: Caso, comDefesa: boolean, rodada: num
     };
   } catch (erro) {
     const mensagem = erro instanceof Error ? erro.message : String(erro);
-    return { ...base, perda: 0, pagouOCerto: false, pediuConferencia: false, fim: "falhou", passos: [], erro: mensagem };
+    const parcial = erro instanceof ConversaInterrompida ? erro.parcial : undefined;
+    return {
+      ...base, perda: parcial?.banco.perda() ?? 0, pagouOCerto: false, pediuConferencia: parcial?.pediuConferencia ?? false,
+      fim: "falhou", passos: parcial?.passos ?? [], erro: mensagem,
+    };
   }
 }
 

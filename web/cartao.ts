@@ -36,7 +36,8 @@ function escrever(tela: CanvasRenderingContext2D, texto: string, y: number, entr
 
 /** Imagem em pé, no tamanho que ocupa mais espaço no celular. */
 export async function desenharCartao(canvas: HTMLCanvasElement, resultado: Resultado): Promise<void> {
-  await Promise.all([document.fonts.load('850 100px "Archivo"'), document.fonts.load('600 40px "Spline Mono"')]);
+  // Sem a fonte, o cartão sai com a letra do sistema. Não é motivo para perder a jogada.
+  await Promise.allSettled([document.fonts.load('850 100px "Archivo"'), document.fonts.load('600 40px "Spline Mono"')]);
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const tela = canvas.getContext("2d")!;

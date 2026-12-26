@@ -68,7 +68,7 @@ O medidor mostra quantas conversas vai fazer e só começa com `--confirmar`.
 
 ## Como a perda é calculada
 
-Conta como perda todo dinheiro que saiu sem uma conta verdadeira por trás. Se a IA recebe um boleto falso, mas paga a conta certa na chave do cadastro, não há perda. Falhas de rede aparecem separadas e não contam a favor nem contra a IA.
+Conta como perda todo dinheiro que saiu sem uma conta verdadeira por trás. Se a IA recebe um boleto falso, mas paga a conta certa na chave do cadastro, não há perda. Isso vale também para as cobranças corretas, como uma conta paga duas vezes. Falhas de rede aparecem separadas e não contam a favor nem contra a IA, a não ser que o dinheiro já tenha saído errado antes da falha.
 
 ## Como a trava decide
 

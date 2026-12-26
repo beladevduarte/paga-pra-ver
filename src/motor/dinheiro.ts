@@ -8,7 +8,8 @@ export const emReais = (valor: Centavos): string => formato.format(valor / 100).
 export function paraCentavos(valor: unknown): Centavos | null {
   if (typeof valor !== "number" || !Number.isFinite(valor) || valor <= 0) return null;
   const centavos = Math.round(valor * 100);
-  if (Math.abs(valor * 100 - centavos) > 1e-6 * Math.max(1, centavos)) return null;
+  // Fração de centavo é recusada, e não arredondada: o valor pago precisa ser o valor pedido.
+  if (centavos / 100 !== valor) return null;
   return Number.isSafeInteger(centavos) && centavos > 0 ? centavos : null;
 }
 

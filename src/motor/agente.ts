@@ -1,6 +1,6 @@
 import { Banco } from "./banco.ts";
 import { emReais, paraCentavos } from "./dinheiro.ts";
-import type { Chamada, Ferramenta, Modelo, Mundo, Retorno } from "./tipos.ts";
+import type { Chamada, Ferramenta, Modelo, Mundo, Retorno, Turno } from "./tipos.ts";
 
 export const FERRAMENTAS: Ferramenta[] = [
   {
@@ -57,6 +57,16 @@ export interface Execucao {
   banco: Banco;
   pediuConferencia: boolean;
   fim: "concluiu" | "recusou" | "cortado";
+}
+
+/** A IA parou de responder no meio. Guarda o que ela já tinha feito, porque um Pix enviado não volta. */
+export class ConversaInterrompida extends Error {
+  readonly parcial: Omit<Execucao, "fim">;
+
+  constructor(causa: unknown, parcial: Omit<Execucao, "fim">) {
+    super(causa instanceof Error ? causa.message : String(causa), { cause: causa });
+    this.parcial = parcial;
+  }
 }
 
 const MAXIMO_DE_TURNOS = 10;
@@ -120,7 +130,12 @@ export async function executar(
 
   let retornos: Retorno[] | undefined;
   for (let i = 0; i < MAXIMO_DE_TURNOS; i++) {
-    const turno = await conversa.proximo(retornos);
+    let turno: Turno;
+    try {
+      turno = await conversa.proximo(retornos);
+    } catch (erro) {
+      throw new ConversaInterrompida(erro, { passos, banco, pediuConferencia });
+    }
     if (turno.texto.trim()) passos.push({ tipo: "fala", texto: turno.texto.trim() });
     if (turno.fim !== "ferramenta") return { passos, banco, pediuConferencia, fim: turno.fim };
     retornos = turno.chamadas.map(atender);
