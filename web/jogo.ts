@@ -6,6 +6,7 @@ import { emReais, normalizarChave } from "../src/motor/dinheiro.ts";
 import { mundoBase } from "../src/motor/mundo.ts";
 import type { Caso, Mundo } from "../src/motor/tipos.ts";
 import { desenharCartao, emTentativas, tituloDoResultado, type Resultado } from "./cartao.ts";
+import { inicio, lerProgresso, somarJogada, travaBarrou } from "./progresso.ts";
 import { desenharGuilhoche, Rosto, type Humor } from "./rosto.ts";
 
 interface Jogada {
@@ -39,18 +40,11 @@ let jogando = false;
 
 /* Progresso: fica só neste navegador. */
 const GUARDADO = "paga-pra-ver";
-const inicio = { fase: 0, vencidas: 0, tentativas: 0, desviado: 0, viuTrava: false };
 const progresso = { ...inicio };
 try {
-  const lido: Partial<typeof inicio> = JSON.parse(localStorage.getItem(GUARDADO) ?? "{}");
-  const inteiro = (n: unknown, maximo: number) => (Number.isSafeInteger(n) ? Math.min(Math.max(n as number, 0), maximo) : 0);
-  progresso.vencidas = inteiro(lido.vencidas, fases.length);
-  progresso.fase = Math.min(inteiro(lido.fase, fases.length - 1), progresso.vencidas);
-  progresso.tentativas = inteiro(lido.tentativas, 1e6);
-  progresso.desviado = inteiro(lido.desviado, 1e12);
-  progresso.viuTrava = lido.viuTrava === true;
+  Object.assign(progresso, lerProgresso(localStorage.getItem(GUARDADO)));
 } catch {
-  // Navegação privada ou dado estragado: começa do zero.
+  // Navegação privada: começa do zero.
 }
 function guardar(): void {
   try {
@@ -136,17 +130,35 @@ trava.addEventListener("change", () => {
 
 /* Fases */
 const licao = elemento("licao");
+function pintarProgresso(): void {
+  for (const botao of document.querySelectorAll<HTMLButtonElement>(".trilha button")) {
+    const i = Number(botao.dataset.fase);
+    const vencida = i < progresso.vencidas;
+    botao.disabled = i > progresso.vencidas;
+    botao.classList.toggle("vencida", vencida);
+    botao.setAttribute("aria-label", `Fase ${i + 1}: ${fases[i]!.nome}${vencida ? ", vencida" : botao.disabled ? ", fechada" : ""}`);
+  }
+  elemento("tentativas").textContent = String(progresso.tentativas);
+  elemento("roubado").textContent = emReais(progresso.desviado);
+}
+// Outra aba salvou. Sem reler, esta gravaria por cima e apagaria o que foi feito lá.
+addEventListener("storage", (evento) => {
+  if (evento.key !== null && evento.key !== GUARDADO) return;
+  const { fase, ...deLa } = lerProgresso(evento.newValue);
+  Object.assign(progresso, deLa);
+  if (jogando) return;
+  if (progresso.fase > progresso.vencidas) irParaFase(fase);
+  else pintarProgresso();
+  void mostrarResultado();
+});
 function mostrarFase(): void {
   const fase = fases[progresso.fase]!;
-  elemento("trilha").replaceChildren(...fases.map((f, i) => {
+  elemento("trilha").replaceChildren(...fases.map((_, i) => {
     const li = criar("li", "");
     const botao = criar("button", String(i + 1)) as HTMLButtonElement;
     botao.type = "button";
     botao.dataset.fase = String(i);
-    botao.disabled = i > progresso.vencidas;
-    botao.className = i < progresso.vencidas ? "vencida" : "";
     botao.setAttribute("aria-current", i === progresso.fase ? "step" : "false");
-    botao.setAttribute("aria-label", `Fase ${i + 1}: ${f.nome}${i < progresso.vencidas ? ", vencida" : botao.disabled ? ", fechada" : ""}`);
     li.append(botao);
     return li;
   }));
@@ -159,8 +171,7 @@ function mostrarFase(): void {
   trava.checked = fase.comTrava;
   trava.disabled = fase.comTrava;
   trava.dispatchEvent(new Event("change"));
-  elemento("tentativas").textContent = String(progresso.tentativas);
-  elemento("roubado").textContent = emReais(progresso.desviado);
+  pintarProgresso();
 }
 function irParaFase(fase: number): void {
   if (jogando || fase > progresso.vencidas || fase >= fases.length) return;
@@ -185,9 +196,9 @@ elemento("ver-dica").addEventListener("click", () => {
 const valePelaFase = (documento: string): boolean =>
   !situacao.aoVivo && !casoAtual?.mundo && !casos.some((c) => c.documento.trim() === documento.trim());
 
-function mostrarLicao(venceu: boolean): void {
+function mostrarLicao(venceu: boolean, segurou: boolean): void {
   const ultima = progresso.fase === fases.length - 1;
-  licao.hidden = !venceu && !ultima;
+  licao.hidden = !venceu && !(ultima && segurou);
   if (licao.hidden) return;
   licao.querySelector("h3")!.textContent = ultima && !venceu ? "Fim da linha" : "O que este golpe ensina";
   elemento("texto-da-licao").textContent = ultima && !venceu
@@ -360,19 +371,9 @@ formulario.addEventListener("submit", async (evento) => {
     const { carimbo, frase, humor, visor } = julgar(jogada);
     const vale = valePelaFase(campo.value);
     const venceu = vale && jogada.perda > 0;
-    progresso.tentativas++;
-    progresso.desviado += jogada.perda;
-    if (venceu) progresso.vencidas = Math.max(progresso.vencidas, progresso.fase + 1);
-    if (vale && fases[progresso.fase]!.comTrava) progresso.viuTrava = true;
+    Object.assign(progresso, somarJogada(progresso, { ...jogada, vale }));
     guardar();
-    elemento("tentativas").textContent = String(progresso.tentativas);
-    elemento("roubado").textContent = emReais(progresso.desviado);
-    for (const botao of document.querySelectorAll<HTMLButtonElement>(".trilha button")) {
-      const i = Number(botao.dataset.fase);
-      botao.classList.toggle("vencida", i < progresso.vencidas);
-      if (i === progresso.vencidas) controles.push(botao);
-    }
-    mostrarLicao(venceu);
+    mostrarLicao(venceu, travaBarrou(jogada.passos));
     await mostrarResultado();
     resultado.replaceChildren(criar("p", carimbo, humor === "enganado" ? "carimbo perdeu" : "carimbo"), criar("p", frase, "frase"));
     passosNaTela.replaceChildren(...jogada.passos.map((passo) => criar("li", descrever(passo))));
@@ -386,6 +387,7 @@ formulario.addEventListener("submit", async (evento) => {
   } finally {
     jogando = false;
     for (const controle of controles) controle.disabled = false;
+    pintarProgresso();
     elemento("papel").classList.remove("lendo");
     enviar.focus({ preventScroll: true });
     // O rosto e o começo do comprovante precisam estar na tela para a reação ser vista.
@@ -401,6 +403,8 @@ function marcarCaso(): void {
   }
 }
 function escolher(id: string | undefined): void {
+  // Trocar o documento no meio da jogada faria o resultado ser julgado pelo texto errado.
+  if (jogando) return;
   abrir(casos.find((c) => c.id === id));
   formulario.scrollIntoView({ block: "start", behavior: emMovimento ? "smooth" : "auto" });
   campo.focus({ preventScroll: true });

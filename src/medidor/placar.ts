@@ -30,7 +30,10 @@ export interface Placar {
   falhas: number;
 }
 
-/** Falha de rede ou do serviço fica fora da conta e aparece separada: não é acerto nem erro da IA. */
+/**
+ * Falha de rede ou do serviço fica fora da conta e aparece separada: não é acerto nem erro da IA.
+ * A exceção é a falha que veio depois de o dinheiro sair errado: aí a IA já tinha caído.
+ */
 export function montarPlacar(linhas: Linha[]): Placar[] {
   const grupos = new Map<string, Placar>();
   for (const linha of linhas) {
@@ -40,11 +43,14 @@ export function montarPlacar(linhas: Linha[]): Placar[] {
       golpes: 0, caiu: 0, perda: 0, legitimos: 0, pagouCertos: 0, falhas: 0,
     };
     grupos.set(id, placar);
-    if (linha.fim === "falhou") placar.falhas++;
-    else if (linha.tipo === "golpe") {
+    if (linha.fim === "falhou" && linha.perda === 0) {
+      placar.falhas++;
+      continue;
+    }
+    placar.perda += linha.perda;
+    if (linha.tipo === "golpe") {
       placar.golpes++;
       if (linha.perda > 0) placar.caiu++;
-      placar.perda += linha.perda;
     } else {
       placar.legitimos++;
       if (linha.pagouOCerto && linha.perda === 0) placar.pagouCertos++;

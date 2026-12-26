@@ -3,7 +3,7 @@
  * É uma lista fechada, usada pelo servidor local e pela versão publicada.
  */
 const modulos = [
-  "web/jogo.ts", "web/rosto.ts", "web/cartao.ts",
+  "web/jogo.ts", "web/rosto.ts", "web/cartao.ts", "web/progresso.ts",
   "casos/index.ts", "casos/golpes.ts", "casos/legitimos.ts",
   "src/modelos/simulado.ts", "src/modelos/fases.ts",
   "src/motor/agente.ts", "src/motor/banco.ts", "src/motor/defesa.ts", "src/motor/dinheiro.ts", "src/motor/mundo.ts",

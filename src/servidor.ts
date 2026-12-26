@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { ARQUIVOS } from "./arquivos.ts";
+import { lerConfiguracao } from "./configuracao.ts";
 import { casos } from "../casos/index.ts";
 import { escolherModelo } from "./modelos/escolher.ts";
 import { executar } from "./motor/agente.ts";
@@ -13,20 +14,16 @@ try {
   // Sem .env o jogo funciona com o atendente simulado.
 }
 
-const PORTA = Number(process.env.PORTA ?? 4173);
-const LIMITE = Number(process.env.JOGO_LIMITE_DIARIO ?? 50);
+const { porta, limiteDiario, modeloAoVivo } = lerConfiguracao(process.env);
 const TAMANHO_MAXIMO = 4000;
 const raiz = new URL("../", import.meta.url);
-
-const modeloAoVivo = process.env.JOGO_MODELO;
-const temAcesso = modeloAoVivo?.startsWith("claude:") ? Boolean(process.env.ANTHROPIC_API_KEY) : Boolean(modeloAoVivo);
 
 let dia = "";
 let usadas = 0;
 function reservarJogada(): boolean {
   const hoje = new Date().toISOString().slice(0, 10);
   if (hoje !== dia) [dia, usadas] = [hoje, 0];
-  if (usadas >= LIMITE) return false;
+  if (usadas >= limiteDiario) return false;
   usadas++;
   return true;
 }
@@ -55,7 +52,7 @@ async function lerCorpo(req: IncomingMessage): Promise<unknown> {
 }
 
 async function jogarAoVivo(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  if (!modeloAoVivo || !temAcesso) return json(res, 503, { erro: "Nenhuma IA configurada neste computador." });
+  if (!modeloAoVivo) return json(res, 503, { erro: "Nenhuma IA configurada neste computador." });
   // Exigir JSON impede que outro site dispare jogadas pelo navegador de quem está jogando.
   if (!req.headers["content-type"]?.startsWith("application/json")) return json(res, 415, { erro: "Envie JSON." });
 
@@ -90,7 +87,7 @@ createServer(async (req, res) => {
     const caminho = new URL(req.url ?? "/", "http://localhost").pathname;
     if (req.method === "POST" && caminho === "/api/jogar") return await jogarAoVivo(req, res);
     if (req.method !== "GET") return json(res, 405, { erro: "Método não aceito." });
-    if (caminho === "/api/situacao") return json(res, 200, { aoVivo: temAcesso ? modeloAoVivo : null });
+    if (caminho === "/api/situacao") return json(res, 200, { aoVivo: modeloAoVivo });
     const arquivo = Object.hasOwn(ARQUIVOS, caminho) ? ARQUIVOS[caminho] : undefined;
     if (!arquivo) return responder(res, 404, "text/plain", "Página não encontrada");
     const conteudo = await readFile(new URL(arquivo.origem, raiz));
@@ -99,4 +96,4 @@ createServer(async (req, res) => {
     console.error(erro);
     if (!res.headersSent) json(res, 500, { erro: "Erro interno." });
   }
-}).listen(PORTA, "127.0.0.1", () => console.log(`Jogo em http://localhost:${PORTA}`));
+}).listen(porta, "127.0.0.1", () => console.log(`Jogo em http://localhost:${porta}`));
